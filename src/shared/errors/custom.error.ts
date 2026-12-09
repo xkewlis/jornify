@@ -38,6 +38,10 @@ export class CustomError extends Error {
         return new CustomError(405, message)
     }
 
+    static conflict(message: string) {
+        return new CustomError(409, message);
+    }
+
     static resourceExists(message: string) {
         return new CustomError(409, message);
     }
