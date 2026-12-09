@@ -71,7 +71,7 @@ jobs:
     name: Desplegar en EC2 (SSM)
     needs: build
     runs-on: ubuntu-latest
-    environment: production
+    environment: jornify
     permissions: {}
     env:
       AWS_REGION: ${{ vars.AWS_REGION }}
