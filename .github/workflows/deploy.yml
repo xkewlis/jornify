@@ -167,6 +167,8 @@ jobs:
           script=$(cat <<EOF
           set -euo pipefail
           export HOME=/root
+          unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN AWS_SHARED_CREDENTIALS_FILE AWS_CONFIG_FILE AWS_PROFILE \
+            AWS_CONTAINER_CREDENTIALS_FULL_URI AWS_CONTAINER_CREDENTIALS_RELATIVE_URI AWS_CONTAINER_AUTHORIZATION_TOKEN
           mkdir -p /opt/jornify && cd /opt/jornify
           echo '$compose' | base64 -d > docker-compose.yml
 
