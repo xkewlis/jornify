@@ -1,5 +1,6 @@
+import { ManualEntryType } from "./attendance.enum";
+
 export default {
-    USER_ID_HEADER: 'x-user-id',
     WORKDAY: {
         WORKDAYS: [1, 2, 3, 4, 5],
         EXPECTED_MINUTES: 480,
@@ -12,5 +13,13 @@ export default {
     RANGE: {
         DATE_REGEX: /^\d{4}-\d{2}-\d{2}$/,
         MAX_DAYS: 62,
+    },
+    MANUAL_ENTRY: {
+        // Remoto y feriado cubren el día entero: uno por día y solo en días sin fichajes.
+        FULL_DAY_TYPES: [ManualEntryType.REMOTE, ManualEntryType.HOLIDAY],
+        DEFAULT_MINUTES: 480,
+        MAX_MINUTES: 720,
+        NOTE_MAX_LENGTH: 120,
+        TIME_REGEX: /^([01]\d|2[0-3]):[0-5]\d$/,
     },
 }

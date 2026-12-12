@@ -19,3 +19,10 @@ export enum DayStatus {
     OUT_OF_OFFICE = 'OUT_OF_OFFICE',
     FINISHED = 'FINISHED',
 }
+
+/** Registro hecho a mano para un día sin fichajes (remoto, feriado) o para el tiempo de una cita médica. */
+export enum ManualEntryType {
+    REMOTE = 'REMOTE',
+    HOLIDAY = 'HOLIDAY',
+    MEDICAL = 'MEDICAL',
+}

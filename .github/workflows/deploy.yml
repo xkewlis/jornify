@@ -102,6 +102,7 @@ jobs:
                 DB_USER: ${DB_USER:?falta /jornify/prod/DB_USER}
                 DB_PASSWORD: ${DB_PASSWORD:?falta /jornify/prod/DB_PASSWORD}
                 DB_NAME: ${DB_NAME:?falta /jornify/prod/DB_NAME}
+                FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:?falta /jornify/prod/FIREBASE_PROJECT_ID}
               depends_on:
                 mysql:
                   condition: service_healthy

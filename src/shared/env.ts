@@ -7,4 +7,6 @@ export default {
     DB_USER: Bun.env.DB_USER,
     DB_PASSWORD: Bun.env.DB_PASSWORD,
     DB_NAME: Bun.env.DB_NAME,
+    //Auth
+    FIREBASE_PROJECT_ID: Bun.env.FIREBASE_PROJECT_ID,
 }
