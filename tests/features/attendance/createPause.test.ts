@@ -1,0 +1,71 @@
+import { afterEach, beforeEach, describe, expect, it, mock, setSystemTime, spyOn } from "bun:test";
+import { PunchType } from "@/features/attendance/attendance.enum";
+import { PunchSequelize } from "@/features/attendance/database/Punch";
+import { buildAttendanceApp, buildPunchRow, USER_ID, userJsonRequest } from "./attendance.helper";
+
+// 2026-12-08 18:00 en Lima.
+const NOW = new Date('2026-12-08T23:00:00Z');
+
+const workingDay = () => [
+    buildPunchRow({ id: 1, uuid: 'in', type: PunchType.IN, punchedAt: new Date('2026-12-08T13:00:00Z') }),
+];
+
+describe('POST /pauses (createPause)', () => {
+    beforeEach(() => setSystemTime(NOW));
+    afterEach(() => {
+        setSystemTime();
+        mock.restore();
+    });
+
+    it('inserts a past temporary exit inside the work period', async () => {
+        spyOn(PunchSequelize, 'findAll').mockResolvedValue(workingDay());
+        const bulkCreate = spyOn(PunchSequelize, 'bulkCreate').mockImplementation(async (rows) => rows.map((row, i) => buildPunchRow({ id: 10 + i, ...row })) as never);
+
+        const res = await buildAttendanceApp().request('/pauses', userJsonRequest('POST', { type: 'EXIT', from: '10:00', to: '10:40' }));
+
+        expect(res.status).toBe(201);
+        const created = bulkCreate.mock.calls[0]?.[0] as { type: PunchType; userId: number; punchedAt: Date }[];
+        expect(created.map(row => [row.type, row.userId, row.punchedAt.toISOString()])).toEqual([
+            [PunchType.EXIT_OUT, USER_ID, '2026-12-08T15:00:00.000Z'],
+            [PunchType.EXIT_IN, USER_ID, '2026-12-08T15:40:00.000Z'],
+        ]);
+        expect(((await res.json()) as { punches: { time: string }[] }).punches.map((punch: { time: string }) => punch.time)).toEqual(['10:00:00', '10:40:00']);
+    });
+
+    it('rejects a pause before the entry', async () => {
+        spyOn(console, 'error').mockImplementation(() => {});
+        spyOn(PunchSequelize, 'findAll').mockResolvedValue(workingDay());
+
+        const res = await buildAttendanceApp().request('/pauses', userJsonRequest('POST', { type: 'LUNCH', from: '07:00', to: '07:30' }));
+
+        expect(res.status).toBe(409);
+    });
+
+    it('rejects a second lunch', async () => {
+        spyOn(console, 'error').mockImplementation(() => {});
+        spyOn(PunchSequelize, 'findAll').mockResolvedValue([
+            ...workingDay(),
+            buildPunchRow({ id: 2, type: PunchType.LUNCH_OUT, punchedAt: new Date('2026-12-08T17:00:00Z') }),
+            buildPunchRow({ id: 3, type: PunchType.LUNCH_IN, punchedAt: new Date('2026-12-08T17:30:00Z') }),
+        ]);
+
+        const res = await buildAttendanceApp().request('/pauses', userJsonRequest('POST', { type: 'LUNCH', from: '14:00', to: '14:30' }));
+
+        expect(res.status).toBe(409);
+    });
+
+    it('rejects a pause that ends in the future', async () => {
+        spyOn(console, 'error').mockImplementation(() => {});
+
+        const res = await buildAttendanceApp().request('/pauses', userJsonRequest('POST', { type: 'EXIT', from: '17:30', to: '18:30' }));
+
+        expect(res.status).toBe(400);
+    });
+
+    it('validates the body', async () => {
+        const res = await buildAttendanceApp().request('/pauses', userJsonRequest('POST', { type: 'NAP', from: '10:00', to: '09:00' }));
+
+        expect(res.status).toBe(400);
+        expect(((await res.json()) as { message: string[] }).message).toEqual(['Type must be one of: LUNCH, EXIT', 'To must be after from']);
+    });
+});

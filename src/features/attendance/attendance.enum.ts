@@ -20,6 +20,12 @@ export enum DayStatus {
     FINISHED = 'FINISHED',
 }
 
+/** Pausa registrada después de ocurrida: almuerzo o salida temporal. */
+export enum PauseType {
+    LUNCH = 'LUNCH',
+    EXIT = 'EXIT',
+}
+
 /** Registro hecho a mano para un día sin fichajes (remoto, feriado) o para el tiempo de una cita médica. */
 export enum ManualEntryType {
     REMOTE = 'REMOTE',

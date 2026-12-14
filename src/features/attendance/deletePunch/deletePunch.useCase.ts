@@ -7,10 +7,10 @@ export class DeletePunchUseCase {
     private readonly localTime: LocalTimeService = new LocalTimeService();
     private readonly dayState: DayStateService = new DayStateService();
 
-    async execute(userId: number, uuid: string): Promise<boolean> {
+    async execute(userId: number, uuid: string): Promise<string[] | null> {
         try {
             const row = await PunchSequelize.findOne({ where: { uuid, userId } });
-            if (!row) return false;
+            if (!row) return null;
 
             const day = this.localTime.dayOf(row.punchedAt);
             const dayPunches = await PunchSequelize.findAll({
@@ -18,13 +18,16 @@ export class DeletePunchUseCase {
                 order: [['punchedAt', 'ASC'], ['id', 'ASC']],
             });
 
-            const state = this.dayState.replay(dayPunches.filter(punch => punch.id !== row.id).map(punch => punch.type));
-            if (state.error) {
-                throw CustomError.conflict(`Deleting this punch breaks the day sequence: ${state.error}. Delete the later punches first`);
-            }
+            const types = dayPunches.map(punch => punch.type);
+            const index = dayPunches.findIndex(punch => punch.id === row.id);
+            const removed = new Set(this.dayState.removalSet(types, index));
 
-            await row.destroy();
-            return true;
+            const state = this.dayState.replay(types.filter((_, i) => !removed.has(i)));
+            if (state.error) throw CustomError.conflict(`Deleting this punch breaks the day sequence: ${state.error}`);
+
+            const rows = dayPunches.filter((_, i) => removed.has(i));
+            await PunchSequelize.destroy({ where: { userId, id: rows.map(punch => punch.id) } });
+            return rows.map(punch => punch.uuid);
         } catch (error) {
             if (error instanceof CustomError) throw error;
             throw CustomError.internalServer(`Error deleting punch: ${error}`);

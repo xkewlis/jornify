@@ -13,7 +13,7 @@ export class DeletePunchController {
 
             const deleted = await this.deletePunchUseCase.execute(c.get('userId'), uuid);
             if (!deleted) return c.json({ message: 'Punch not found.' }, 404);
-            return c.json({ success: true }, 200);
+            return c.json({ success: true, deleted }, 200);
         } catch (error) {
             console.error(error);
             if (error instanceof CustomError && error.statusCode < 500) {

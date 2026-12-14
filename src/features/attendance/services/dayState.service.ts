@@ -13,6 +13,11 @@ const TRANSITIONS: Record<DayStatus, Partial<Record<PunchType, DayStatus>>> = {
     [DayStatus.FINISHED]: {},
 };
 
+const PAUSE_PAIRS: [PunchType, PunchType][] = [
+    [PunchType.LUNCH_OUT, PunchType.LUNCH_IN],
+    [PunchType.EXIT_OUT, PunchType.EXIT_IN],
+];
+
 /** Resultado de recorrer las marcaciones de un día. */
 export class DayState {
     constructor(
@@ -48,6 +53,23 @@ export class DayStateService {
         }
 
         return new DayState(status, hasLunched, this.allowedActions(status, hasLunched), null, null);
+    }
+
+    removalSet(types: PunchType[], index: number): number[] {
+        const type = types[index];
+        const pairOut = PAUSE_PAIRS.find(([out]) => out === type);
+        const pairIn = PAUSE_PAIRS.find(([, back]) => back === type);
+
+        if (type === PunchType.IN) return types.map((_, i) => i);
+        if (pairOut) {
+            const back = types.findIndex((other, i) => i > index && other === pairOut[1]);
+            return back === -1 ? [index] : [index, back];
+        }
+        if (pairIn) {
+            const out = types.findLastIndex((other, i) => i < index && other === pairIn[0]);
+            return out === -1 ? [index] : [out, index];
+        }
+        return [index];
     }
 
     /** Botones que la app puede mostrar en un estado. */
