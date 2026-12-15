@@ -12,11 +12,11 @@ import { CustomError } from "@/shared/errors/custom.error";
 const { FULL_DAY_TYPES } = attendanceConstant.MANUAL_ENTRY;
 
 export class CreateManualEntryUseCase {
-    private readonly localTime: LocalTimeService = new LocalTimeService();
 
-    async execute(userId: number, dto: CreateManualEntryDto): Promise<ManualEntryEntity> {
+    async execute(userId: number, dto: CreateManualEntryDto, timezone: string): Promise<ManualEntryEntity> {
+        const localTime = new LocalTimeService(timezone);
         try {
-            if (this.localTime.daysBetween(this.localTime.today(), dto.date) > 0) {
+            if (localTime.daysBetween(localTime.today(), dto.date) > 0) {
                 throw CustomError.badRequest("A manual entry cannot be registered for a future date");
             }
 
@@ -26,7 +26,7 @@ export class CreateManualEntryUseCase {
             }
 
             if (FULL_DAY_TYPES.includes(dto.type)) {
-                await this.assertDayWithoutPunches(userId, dto.date);
+                await this.assertDayWithoutPunches(userId, dto.date, localTime);
                 if (sameDay.length > 0) throw CustomError.conflict("The day already has manual entries");
             } else if (dto.type === ManualEntryType.MEDICAL && dto.from && dto.to) {
                 const { from, to } = dto;
@@ -53,8 +53,8 @@ export class CreateManualEntryUseCase {
         }
     }
 
-    private async assertDayWithoutPunches(userId: number, date: string): Promise<void> {
-        const day = this.localTime.day(date);
+    private async assertDayWithoutPunches(userId: number, date: string, localTime: LocalTimeService): Promise<void> {
+        const day = localTime.day(date);
         const punches = await PunchSequelize.count({
             where: { userId, punchedAt: { [Op.gte]: day.start, [Op.lt]: day.end } },
         });

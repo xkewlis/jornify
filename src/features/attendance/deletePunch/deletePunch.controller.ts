@@ -11,7 +11,7 @@ export class DeletePunchController {
             const uuid = c.req.param('uuid');
             if (!uuid) return c.json({ message: 'UUID is required' }, 400);
 
-            const deleted = await this.deletePunchUseCase.execute(c.get('userId'), uuid);
+            const deleted = await this.deletePunchUseCase.execute(c.get('userId'), uuid, c.get('timezone'));
             if (!deleted) return c.json({ message: 'Punch not found.' }, 404);
             return c.json({ success: true, deleted }, 200);
         } catch (error) {

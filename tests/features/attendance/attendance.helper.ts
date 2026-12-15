@@ -4,15 +4,16 @@ import { AttendanceRoutes } from "@/features/attendance/routes";
 import { ManualEntryType, PunchSource, PunchType } from "@/features/attendance/attendance.enum";
 import { ManualEntrySequelize } from "@/features/attendance/database/ManualEntry";
 import { PunchSequelize } from "@/features/attendance/database/Punch";
-import { AuthService } from "@/shared/auth/auth.service";
+import { AuthService, AuthUser } from "@/shared/auth/auth.service";
 
 const now = new Date('2026-01-01T00:00:00.000Z');
 
 export const USER_ID = 7;
+export const TIMEZONE = 'America/Lima';
 
 /** App del feature con la autenticación resuelta: cualquier Bearer token es el usuario USER_ID. */
 export const buildAttendanceApp = (): Hono => {
-    spyOn(AuthService.prototype, 'authenticate').mockResolvedValue(USER_ID);
+    spyOn(AuthService.prototype, 'authenticate').mockResolvedValue(new AuthUser(USER_ID, TIMEZONE));
     return new Hono().route('/', new AttendanceRoutes().routes);
 };
 

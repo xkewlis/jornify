@@ -7,19 +7,19 @@ import { UpdatePunchDto } from "./updatePunch.dto";
 import { CustomError } from "@/shared/errors/custom.error";
 
 export class UpdatePunchUseCase {
-    private readonly localTime: LocalTimeService = new LocalTimeService();
     private readonly dayState: DayStateService = new DayStateService();
 
-    async execute(userId: number, uuid: string, updatePunchDto: UpdatePunchDto): Promise<PunchEntity | null> {
+    async execute(userId: number, uuid: string, updatePunchDto: UpdatePunchDto, timezone: string): Promise<PunchEntity | null> {
+        const localTime = new LocalTimeService(timezone);
         try {
             const row = await PunchSequelize.findOne({ where: { uuid, userId } });
             if (!row) return null;
 
-            const day = this.localTime.dayOf(row.punchedAt);
-            const punchedAt = this.localTime.at(day.date, updatePunchDto.time);
+            const day = localTime.dayOf(row.punchedAt);
+            const punchedAt = localTime.at(day.date, updatePunchDto.time);
 
             if (punchedAt.getTime() > Date.now()) throw CustomError.badRequest("A punch cannot be moved to the future");
-            if (punchedAt.getTime() === row.punchedAt.getTime()) return this.toEntity(row);
+            if (punchedAt.getTime() === row.punchedAt.getTime()) return this.toEntity(row, localTime);
 
             await this.assertValidDay(userId, row, punchedAt, day);
             const updated = await row.update({
@@ -27,7 +27,7 @@ export class UpdatePunchUseCase {
                 source: PunchSource.EDITED,
                 originalPunchedAt: row.originalPunchedAt ?? row.punchedAt,
             });
-            return this.toEntity(updated);
+            return this.toEntity(updated, localTime);
         } catch (error) {
             if (error instanceof CustomError) throw error;
             throw CustomError.internalServer(`Error updating punch: ${error}`);
@@ -53,7 +53,7 @@ export class UpdatePunchUseCase {
         if (state.error) throw CustomError.conflict(`The new time breaks the day sequence: ${state.error}`);
     }
 
-    private toEntity(row: PunchSequelize): PunchEntity {
-        return PunchEntity.fromRow(row, this.localTime.dateOf(row.punchedAt), this.localTime.timeOf(row.punchedAt));
+    private toEntity(row: PunchSequelize, localTime: LocalTimeService): PunchEntity {
+        return PunchEntity.fromRow(row, localTime.dateOf(row.punchedAt), localTime.timeOf(row.punchedAt));
     }
 }

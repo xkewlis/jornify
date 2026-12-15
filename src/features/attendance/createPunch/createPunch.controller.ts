@@ -19,7 +19,7 @@ export class CreatePunchController {
             const [errors, createPunchDto] = CreatePunchDto.create(requestBody);
             if (!createPunchDto) return c.json({ message: errors }, 400);
 
-            const result = await this.createPunchUseCase.execute(c.get('userId'), createPunchDto);
+            const result = await this.createPunchUseCase.execute(c.get('userId'), createPunchDto, c.get('timezone'));
             return c.json(result, 201);
         } catch (error) {
             console.error(error);

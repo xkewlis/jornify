@@ -19,7 +19,7 @@ export class CreateManualEntryController {
             const [errors, createManualEntryDto] = CreateManualEntryDto.create(requestBody);
             if (!createManualEntryDto) return c.json({ message: errors }, 400);
 
-            const result = await this.createManualEntryUseCase.execute(c.get('userId'), createManualEntryDto);
+            const result = await this.createManualEntryUseCase.execute(c.get('userId'), createManualEntryDto, c.get('timezone'));
             return c.json(result, 201);
         } catch (error) {
             console.error(error);

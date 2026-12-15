@@ -8,15 +8,15 @@ import { CreatePunchDto } from "./createPunch.dto";
 import { CustomError } from "@/shared/errors/custom.error";
 
 export class CreatePunchUseCase {
-    private readonly localTime: LocalTimeService = new LocalTimeService();
     private readonly dayState: DayStateService = new DayStateService();
 
-    async execute(userId: number, createPunchDto: CreatePunchDto): Promise<PunchRegisteredEntity> {
+    async execute(userId: number, createPunchDto: CreatePunchDto, timezone: string): Promise<PunchRegisteredEntity> {
+        const localTime = new LocalTimeService(timezone);
         try {
             const punchedAt = new Date();
             punchedAt.setMilliseconds(0);
 
-            const day = this.localTime.dayOf(punchedAt);
+            const day = localTime.dayOf(punchedAt);
             const todayPunches = await PunchSequelize.findAll({
                 where: { userId, punchedAt: { [Op.gte]: day.start, [Op.lt]: day.end } },
                 order: [['punchedAt', 'ASC'], ['id', 'ASC']],
@@ -35,7 +35,7 @@ export class CreatePunchUseCase {
             });
 
             return new PunchRegisteredEntity(
-                PunchEntity.fromRow(row, this.localTime.dateOf(row.punchedAt), this.localTime.timeOf(row.punchedAt)),
+                PunchEntity.fromRow(row, localTime.dateOf(row.punchedAt), localTime.timeOf(row.punchedAt)),
                 state.status,
                 state.allowedActions,
             );

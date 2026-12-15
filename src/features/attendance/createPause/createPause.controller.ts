@@ -19,7 +19,7 @@ export class CreatePauseController {
             const [errors, createPauseDto] = CreatePauseDto.create(requestBody);
             if (!createPauseDto) return c.json({ message: errors }, 400);
 
-            const punches = await this.createPauseUseCase.execute(c.get('userId'), createPauseDto);
+            const punches = await this.createPauseUseCase.execute(c.get('userId'), createPauseDto, c.get('timezone'));
             return c.json({ punches }, 201);
         } catch (error) {
             console.error(error);

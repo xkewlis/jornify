@@ -2,10 +2,10 @@ import { afterEach, describe, expect, it, mock, spyOn } from "bun:test";
 import { Hono } from "hono";
 import { UserRoutes } from "@/features/users/routes";
 import { UserSequelize } from "@/features/users/database/User";
-import { AuthService } from "@/shared/auth/auth.service";
+import { AuthService, AuthUser } from "@/shared/auth/auth.service";
 
 const buildUsersApp = (): Hono => {
-    spyOn(AuthService.prototype, 'authenticate').mockResolvedValue(7);
+    spyOn(AuthService.prototype, 'authenticate').mockResolvedValue(new AuthUser(7, 'America/Lima'));
     return new Hono().route('/', new UserRoutes().routes);
 };
 

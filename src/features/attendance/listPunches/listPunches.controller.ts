@@ -10,7 +10,7 @@ export class ListPunchesController {
             const [errors, listPunchesDto] = ListPunchesDto.create(c.req.query());
             if (!listPunchesDto) return c.json({ message: errors }, 400);
 
-            const result = await this.listPunchesUseCase.execute(c.get('userId'), listPunchesDto);
+            const result = await this.listPunchesUseCase.execute(c.get('userId'), listPunchesDto, c.get('timezone'));
             return c.json(result, 200);
         } catch (error) {
             console.error(error);

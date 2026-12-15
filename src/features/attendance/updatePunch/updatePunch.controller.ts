@@ -22,7 +22,7 @@ export class UpdatePunchController {
             const [errors, updatePunchDto] = UpdatePunchDto.create(requestBody);
             if (!updatePunchDto) return c.json({ message: errors }, 400);
 
-            const punch = await this.updatePunchUseCase.execute(c.get('userId'), uuid, updatePunchDto);
+            const punch = await this.updatePunchUseCase.execute(c.get('userId'), uuid, updatePunchDto, c.get('timezone'));
             if (!punch) return c.json({ message: 'Punch not found.' }, 404);
             return c.json(punch, 200);
         } catch (error) {

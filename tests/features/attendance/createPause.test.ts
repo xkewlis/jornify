@@ -1,4 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, mock, setSystemTime, spyOn } from "bun:test";
+import { Hono } from "hono";
+import { AttendanceRoutes } from "@/features/attendance/routes";
+import { AuthService, AuthUser } from "@/shared/auth/auth.service";
 import { PunchType } from "@/features/attendance/attendance.enum";
 import { PunchSequelize } from "@/features/attendance/database/Punch";
 import { buildAttendanceApp, buildPunchRow, USER_ID, userJsonRequest } from "./attendance.helper";
@@ -67,5 +70,29 @@ describe('POST /pauses (createPause)', () => {
 
         expect(res.status).toBe(400);
         expect(((await res.json()) as { message: string[] }).message).toEqual(['Type must be one of: LUNCH, EXIT', 'To must be after from']);
+    });
+});
+
+describe('POST /pauses with the user time zone', () => {
+    afterEach(() => {
+        setSystemTime();
+        mock.restore();
+    });
+
+    it('reads the times in the time zone of the user', async () => {
+        setSystemTime(NOW);
+        spyOn(AuthService.prototype, 'authenticate').mockResolvedValue(new AuthUser(USER_ID, 'Europe/Madrid'));
+        spyOn(PunchSequelize, 'findAll').mockResolvedValue([
+            buildPunchRow({ id: 1, type: PunchType.IN, punchedAt: new Date('2026-12-08T08:00:00Z') }),
+        ]);
+        const bulkCreate = spyOn(PunchSequelize, 'bulkCreate').mockImplementation(async (rows) => rows.map((row, i) => buildPunchRow({ id: 10 + i, ...row })) as never);
+        const app = new Hono().route('/', new AttendanceRoutes().routes);
+
+        const res = await app.request('/pauses', userJsonRequest('POST', { type: 'EXIT', from: '10:00', to: '10:30', date: '2026-12-08' }));
+
+        expect(res.status).toBe(201);
+        const created = bulkCreate.mock.calls[0]?.[0] as { punchedAt: Date }[];
+        // 10:00 en Madrid (UTC+1) = 09:00 UTC.
+        expect(created[0]?.punchedAt.toISOString()).toBe('2026-12-08T09:00:00.000Z');
     });
 });

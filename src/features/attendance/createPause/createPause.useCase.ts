@@ -9,18 +9,19 @@ import { CreatePauseDto } from "./createPause.dto";
 import { CustomError } from "@/shared/errors/custom.error";
 
 export class CreatePauseUseCase {
-    private readonly localTime: LocalTimeService = new LocalTimeService();
     private readonly dayState: DayStateService = new DayStateService();
 
     /** Inserta la salida y el regreso de una pausa pasada, siempre dentro de un tramo de trabajo del día. */
-    async execute(userId: number, dto: CreatePauseDto): Promise<PunchEntity[]> {
+    async execute(userId: number, dto: CreatePauseDto, timezone: string): Promise<PunchEntity[]> {
+        const localTime = new LocalTimeService(timezone);
+        const date = dto.date ?? localTime.today();
         try {
             const [outType, inType] = attendanceConstant.PAUSE.PUNCHES[dto.type];
-            const outAt = this.localTime.at(dto.date, dto.from);
-            const inAt = this.localTime.at(dto.date, dto.to);
+            const outAt = localTime.at(date, dto.from);
+            const inAt = localTime.at(date, dto.to);
             if (inAt.getTime() > Date.now()) throw CustomError.badRequest('A pause cannot end in the future');
 
-            const day = this.localTime.day(dto.date);
+            const day = localTime.day(date);
             const dayPunches = await PunchSequelize.findAll({
                 where: { userId, punchedAt: { [Op.gte]: day.start, [Op.lt]: day.end } },
                 order: [['punchedAt', 'ASC'], ['id', 'ASC']],
@@ -43,7 +44,7 @@ export class CreatePauseUseCase {
                 { uuid: randomUUID(), userId, type: outType, punchedAt: outAt, source: PunchSource.APP, originalPunchedAt: null },
                 { uuid: randomUUID(), userId, type: inType, punchedAt: inAt, source: PunchSource.APP, originalPunchedAt: null },
             ]);
-            return rows.map(row => PunchEntity.fromRow(row, this.localTime.dateOf(row.punchedAt), this.localTime.timeOf(row.punchedAt)));
+            return rows.map(row => PunchEntity.fromRow(row, localTime.dateOf(row.punchedAt), localTime.timeOf(row.punchedAt)));
         } catch (error) {
             if (error instanceof CustomError) throw error;
             throw CustomError.internalServer(`Error creating pause: ${error}`);

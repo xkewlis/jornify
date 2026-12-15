@@ -4,15 +4,15 @@ import { DayStateService, LocalTimeService } from "../services";
 import { CustomError } from "@/shared/errors/custom.error";
 
 export class DeletePunchUseCase {
-    private readonly localTime: LocalTimeService = new LocalTimeService();
     private readonly dayState: DayStateService = new DayStateService();
 
-    async execute(userId: number, uuid: string): Promise<string[] | null> {
+    async execute(userId: number, uuid: string, timezone: string): Promise<string[] | null> {
+        const localTime = new LocalTimeService(timezone);
         try {
             const row = await PunchSequelize.findOne({ where: { uuid, userId } });
             if (!row) return null;
 
-            const day = this.localTime.dayOf(row.punchedAt);
+            const day = localTime.dayOf(row.punchedAt);
             const dayPunches = await PunchSequelize.findAll({
                 where: { userId, punchedAt: { [Op.gte]: day.start, [Op.lt]: day.end } },
                 order: [['punchedAt', 'ASC'], ['id', 'ASC']],

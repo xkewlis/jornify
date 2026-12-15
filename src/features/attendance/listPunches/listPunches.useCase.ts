@@ -3,19 +3,18 @@ import { ManualEntrySequelize } from "../database/ManualEntry";
 import { PunchSequelize } from "../database/Punch";
 import { ManualEntryEntity, PunchEntity, PunchesDayEntity, PunchesRangeEntity } from "../entities";
 import { DayStateService, LocalTimeService } from "../services";
-import attendanceConstant from "../attendance.constant";
 import { ListPunchesDto } from "./listPunches.dto";
 import { CustomError } from "@/shared/errors/custom.error";
 
 export class ListPunchesUseCase {
-    private readonly localTime: LocalTimeService = new LocalTimeService();
     private readonly dayState: DayStateService = new DayStateService();
 
-    async execute(userId: number, listPunchesDto: ListPunchesDto): Promise<PunchesRangeEntity> {
+    async execute(userId: number, listPunchesDto: ListPunchesDto, timezone: string): Promise<PunchesRangeEntity> {
+        const localTime = new LocalTimeService(timezone);
         try {
-            const today = this.localTime.today();
-            const from = this.localTime.day(listPunchesDto.from ?? today);
-            const to = this.localTime.day(listPunchesDto.to ?? today);
+            const today = localTime.today();
+            const from = localTime.day(listPunchesDto.from ?? today);
+            const to = localTime.day(listPunchesDto.to ?? today);
 
             const [rows, manualRows] = await Promise.all([
                 PunchSequelize.findAll({
@@ -30,9 +29,9 @@ export class ListPunchesUseCase {
 
             const punchesByDay = new Map<string, PunchEntity[]>();
             for (const row of rows) {
-                const date = this.localTime.dateOf(row.punchedAt);
+                const date = localTime.dateOf(row.punchedAt);
                 const punches = punchesByDay.get(date) ?? [];
-                punches.push(PunchEntity.fromRow(row, date, this.localTime.timeOf(row.punchedAt)));
+                punches.push(PunchEntity.fromRow(row, date, localTime.timeOf(row.punchedAt)));
                 punchesByDay.set(date, punches);
             }
 
@@ -50,7 +49,7 @@ export class ListPunchesUseCase {
                 return new PunchesDayEntity(date, state.error ? null : state.status, punches, manualByDay.get(date) ?? []);
             });
 
-            return new PunchesRangeEntity(from.date, to.date, attendanceConstant.WORKDAY.TIMEZONE, days);
+            return new PunchesRangeEntity(from.date, to.date, timezone, days);
         } catch (error) {
             throw CustomError.internalServer(`Error listing punches: ${error}`);
         }
