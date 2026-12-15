@@ -11,10 +11,11 @@ export class UserSettingsEntity {
         public timezone: string,
         public theme: Theme,
         public accent: AccentColor,
+        public country: string,
     ){}
 
     static fromRow(row: UserSettingsSequelize | null): UserSettingsEntity {
-        if (!row) return new UserSettingsEntity(DEFAULTS.DAILY_GOAL_MINUTES, DEFAULTS.LUNCH_MINUTES, DEFAULTS.TIMEZONE, DEFAULTS.THEME, DEFAULTS.ACCENT);
-        return new UserSettingsEntity(row.dailyGoalMinutes, row.lunchMinutes, row.timezone, row.theme, row.accent);
+        if (!row) return new UserSettingsEntity(DEFAULTS.DAILY_GOAL_MINUTES, DEFAULTS.LUNCH_MINUTES, DEFAULTS.TIMEZONE, DEFAULTS.THEME, DEFAULTS.ACCENT, DEFAULTS.COUNTRY);
+        return new UserSettingsEntity(row.dailyGoalMinutes, row.lunchMinutes, row.timezone, row.theme, row.accent, row.country);
     }
 }

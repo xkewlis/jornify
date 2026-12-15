@@ -4,4 +4,5 @@ export * from '@/features/users/database/User';
 export * from '@/features/users/database/UserSettings';
 export * from '@/features/attendance/database/Punch';
 export * from '@/features/attendance/database/ManualEntry';
+export * from '@/features/holidays/database/Holiday';
 export * from './Migration';

@@ -45,4 +45,8 @@ export class CustomError extends Error {
     static resourceExists(message: string) {
         return new CustomError(409, message);
     }
+
+    static serviceUnavailable(message: string) {
+        return new CustomError(503, message);
+    }
 }

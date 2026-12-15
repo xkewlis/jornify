@@ -103,6 +103,8 @@ jobs:
                 DB_PASSWORD: ${DB_PASSWORD:?falta /jornify/prod/DB_PASSWORD}
                 DB_NAME: ${DB_NAME:?falta /jornify/prod/DB_NAME}
                 FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:?falta /jornify/prod/FIREBASE_PROJECT_ID}
+                # Opcional (/jornify/prod/FERIADOS_API_KEY): sin ella no hay feriados, pero la API funciona.
+                FERIADOS_API_KEY: ${FERIADOS_API_KEY:-}
               depends_on:
                 mysql:
                   condition: service_healthy

@@ -13,6 +13,7 @@ interface UserSettingsRow {
     timezone: string;
     theme: Theme;
     accent: AccentColor;
+    country: string;
     createdAt?: Date;
     updatedAt?: Date;
 }
@@ -26,6 +27,7 @@ export class UserSettingsSequelize extends Model<UserSettingsRow, Omit<UserSetti
     declare timezone: string;
     declare theme: Theme;
     declare accent: AccentColor;
+    declare country: string;
     declare readonly createdAt: Date;
     declare readonly updatedAt: Date;
 }
@@ -68,6 +70,12 @@ UserSettingsSequelize.init({
         type: DataTypes.STRING(16),
         allowNull: false,
         defaultValue: DEFAULTS.ACCENT,
+    },
+    // País de los feriados. En bases existentes la crea AddCountryToUserSettings.
+    country: {
+        type: DataTypes.STRING(2),
+        allowNull: false,
+        defaultValue: DEFAULTS.COUNTRY,
     },
 }, {
     sequelize,

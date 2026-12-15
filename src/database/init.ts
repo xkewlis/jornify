@@ -1,6 +1,6 @@
 import { associations } from "@/database/associations";
 import MigrationSeederExec from "@/database/seeders/exec/migration.seeder.exec";
-import { ManualEntrySequelize, MigrationSequelize, ProductSequelize, PunchSequelize, UserSequelize, UserSettingsSequelize } from "./models";
+import { HolidaySequelize, ManualEntrySequelize, MigrationSequelize, ProductSequelize, PunchSequelize, UserSequelize, UserSettingsSequelize } from "./models";
 
 export const DbService = async (): Promise<void> => {
     associations();
@@ -11,6 +11,7 @@ export const DbService = async (): Promise<void> => {
     await UserSettingsSequelize.sync();
     await PunchSequelize.sync();
     await ManualEntrySequelize.sync();
+    await HolidaySequelize.sync();
     await MigrationSequelize.sync();
 
     // El servidor solo se levanta cuando todas las migraciones terminan correctamente.

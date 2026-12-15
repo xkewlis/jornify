@@ -12,6 +12,7 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:-change-me}
       DB_NAME: ${DB_NAME:-app}
       FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:-}
+      FERIADOS_API_KEY: ${FERIADOS_API_KEY:-}
     ports:
       - "${PORT:-3000}:3000"
     depends_on:
