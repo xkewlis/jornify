@@ -1,7 +1,7 @@
 import { DataTypes, Model } from "sequelize";
 import sequelize from "@/database/sequelize";
 import usersConstant from "../users.constant";
-import { Theme } from "../users.enum";
+import { AccentColor, Theme } from "../users.enum";
 
 const { DEFAULTS } = usersConstant.SETTINGS;
 
@@ -12,6 +12,7 @@ interface UserSettingsRow {
     lunchMinutes: number;
     timezone: string;
     theme: Theme;
+    accent: AccentColor;
     createdAt?: Date;
     updatedAt?: Date;
 }
@@ -24,6 +25,7 @@ export class UserSettingsSequelize extends Model<UserSettingsRow, Omit<UserSetti
     declare lunchMinutes: number;
     declare timezone: string;
     declare theme: Theme;
+    declare accent: AccentColor;
     declare readonly createdAt: Date;
     declare readonly updatedAt: Date;
 }
@@ -60,6 +62,12 @@ UserSettingsSequelize.init({
         type: DataTypes.STRING(16),
         allowNull: false,
         defaultValue: DEFAULTS.THEME,
+    },
+    // Columna agregada después del primer deploy: en bases existentes la crea AddAccentToUserSettings.
+    accent: {
+        type: DataTypes.STRING(16),
+        allowNull: false,
+        defaultValue: DEFAULTS.ACCENT,
     },
 }, {
     sequelize,

@@ -1,5 +1,5 @@
 import usersConstant from "../users.constant";
-import { Theme } from "../users.enum";
+import { AccentColor, Theme } from "../users.enum";
 
 const { DAILY_GOAL_MINUTES, LUNCH_MINUTES } = usersConstant.SETTINGS;
 
@@ -23,10 +23,11 @@ export class UpdateSettingsDto {
         public lunchMinutes?: number,
         public timezone?: string,
         public theme?: Theme,
+        public accent?: AccentColor,
     ){}
 
     static create(object: { [key: string]: any }): [string[]?, UpdateSettingsDto?] {
-        const { dailyGoalMinutes, lunchMinutes, timezone, theme } = object;
+        const { dailyGoalMinutes, lunchMinutes, timezone, theme, accent } = object;
         const errors: string[] = [];
 
         if (dailyGoalMinutes !== undefined && !inRange(dailyGoalMinutes, DAILY_GOAL_MINUTES)) {
@@ -37,9 +38,10 @@ export class UpdateSettingsDto {
         }
         if (timezone !== undefined && !isTimezone(timezone)) errors.push('timezone must be a valid IANA time zone');
         if (theme !== undefined && !Object.values(Theme).includes(theme)) errors.push(`theme must be one of: ${Object.values(Theme).join(', ')}`);
-        if ([dailyGoalMinutes, lunchMinutes, timezone, theme].every(value => value === undefined)) errors.push('Send at least one setting to update');
+        if (accent !== undefined && !Object.values(AccentColor).includes(accent)) errors.push(`accent must be one of: ${Object.values(AccentColor).join(', ')}`);
+        if ([dailyGoalMinutes, lunchMinutes, timezone, theme, accent].every(value => value === undefined)) errors.push('Send at least one setting to update');
 
         if (errors.length > 0) return [errors];
-        return [undefined, new UpdateSettingsDto(dailyGoalMinutes, lunchMinutes, timezone, theme)];
+        return [undefined, new UpdateSettingsDto(dailyGoalMinutes, lunchMinutes, timezone, theme, accent)];
     }
 }

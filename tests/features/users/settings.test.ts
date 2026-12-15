@@ -16,7 +16,7 @@ const request = (method: string, body?: unknown): RequestInit => ({
 });
 
 const settingsRow = (overrides = {}) => {
-    const attributes = { id: 1, userId: 7, dailyGoalMinutes: 480, lunchMinutes: 60, timezone: 'America/Lima', theme: 'SYSTEM', ...overrides };
+    const attributes = { id: 1, userId: 7, dailyGoalMinutes: 480, lunchMinutes: 60, timezone: 'America/Lima', theme: 'SYSTEM', accent: 'CORAL', ...overrides };
     return { ...attributes, update: mock(async (changes: object) => ({ ...attributes, ...changes })) } as unknown as UserSettingsSequelize;
 };
 
@@ -29,7 +29,7 @@ describe('GET /users/me/settings (getSettings)', () => {
         const res = await buildUsersApp().request('/me/settings', request('GET'));
 
         expect(res.status).toBe(200);
-        expect(await res.json()).toEqual({ dailyGoalMinutes: 480, lunchMinutes: 60, timezone: 'America/Lima', theme: 'SYSTEM' });
+        expect(await res.json()).toEqual({ dailyGoalMinutes: 480, lunchMinutes: 60, timezone: 'America/Lima', theme: 'SYSTEM', accent: 'CORAL' });
     });
 });
 
@@ -44,7 +44,7 @@ describe('PATCH /users/me/settings (updateSettings)', () => {
 
         expect(res.status).toBe(200);
         expect(row.update).toHaveBeenCalledWith({ dailyGoalMinutes: 540, theme: 'DARK' });
-        expect(await res.json()).toEqual({ dailyGoalMinutes: 540, lunchMinutes: 60, timezone: 'America/Lima', theme: 'DARK' });
+        expect(await res.json()).toEqual({ dailyGoalMinutes: 540, lunchMinutes: 60, timezone: 'America/Lima', theme: 'DARK', accent: 'CORAL' });
     });
 
     it('creates the settings the first time', async () => {
@@ -58,15 +58,30 @@ describe('PATCH /users/me/settings (updateSettings)', () => {
     });
 
     it('validates every field', async () => {
-        const res = await buildUsersApp().request('/me/settings', request('PATCH', { dailyGoalMinutes: 30, lunchMinutes: 500, timezone: 'Mars/Base', theme: 'BLUE' }));
+        const res = await buildUsersApp().request('/me/settings', request('PATCH', { dailyGoalMinutes: 30, lunchMinutes: 500, timezone: 'Mars/Base', theme: 'BLUE', accent: 'GOLD' }));
 
         expect(res.status).toBe(400);
-        expect(((await res.json()) as { message: string[] }).message).toHaveLength(4);
+        expect(((await res.json()) as { message: string[] }).message).toHaveLength(5);
     });
 
     it('rejects an empty change', async () => {
         const res = await buildUsersApp().request('/me/settings', request('PATCH', {}));
 
         expect(res.status).toBe(400);
+    });
+});
+
+describe('PATCH /users/me/settings accent', () => {
+    afterEach(() => mock.restore());
+
+    it('saves the accent color', async () => {
+        const row = settingsRow();
+        spyOn(UserSettingsSequelize, 'findOrCreate').mockResolvedValue([row, false]);
+
+        const res = await buildUsersApp().request('/me/settings', request('PATCH', { accent: 'VIOLET' }));
+
+        expect(res.status).toBe(200);
+        expect(row.update).toHaveBeenCalledWith({ accent: 'VIOLET' });
+        expect(((await res.json()) as { accent: string }).accent).toBe('VIOLET');
     });
 });

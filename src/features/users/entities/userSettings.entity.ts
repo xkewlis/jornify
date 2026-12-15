@@ -1,6 +1,6 @@
 import { UserSettingsSequelize } from "../database/UserSettings";
 import usersConstant from "../users.constant";
-import { Theme } from "../users.enum";
+import { AccentColor, Theme } from "../users.enum";
 
 const { DEFAULTS } = usersConstant.SETTINGS;
 
@@ -10,10 +10,11 @@ export class UserSettingsEntity {
         public lunchMinutes: number,
         public timezone: string,
         public theme: Theme,
+        public accent: AccentColor,
     ){}
 
     static fromRow(row: UserSettingsSequelize | null): UserSettingsEntity {
-        if (!row) return new UserSettingsEntity(DEFAULTS.DAILY_GOAL_MINUTES, DEFAULTS.LUNCH_MINUTES, DEFAULTS.TIMEZONE, DEFAULTS.THEME);
-        return new UserSettingsEntity(row.dailyGoalMinutes, row.lunchMinutes, row.timezone, row.theme);
+        if (!row) return new UserSettingsEntity(DEFAULTS.DAILY_GOAL_MINUTES, DEFAULTS.LUNCH_MINUTES, DEFAULTS.TIMEZONE, DEFAULTS.THEME, DEFAULTS.ACCENT);
+        return new UserSettingsEntity(row.dailyGoalMinutes, row.lunchMinutes, row.timezone, row.theme, row.accent);
     }
 }

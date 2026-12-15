@@ -1,6 +1,7 @@
 import type { MigrationSeederData } from "@/shared";
 import AddNameIndexToProducts from "@/features/products/database/migrations/addNameIndexToProducts.migration";
 import ProductSeederExec from "@/features/products/database/seeders/exec/product.seeder.exec";
+import AddAccentToUserSettings from "@/features/users/database/migrations/addAccentToUserSettings.migration";
 
 // Registro de migraciones y seeders de datos. Cada feature guarda sus clases en
 // features/<feature>/database/migrations y features/<feature>/database/seeders/exec, y se registran aquí
@@ -15,6 +16,11 @@ const migrationSeederData = [
         name: 'ProductSeeder',
         abbreviation: 'PRDS',
         migration: ProductSeederExec,
+    },
+    {
+        name: 'AddAccentToUserSettings',
+        abbreviation: 'AAUS',
+        migration: AddAccentToUserSettings,
     },
 ] satisfies MigrationSeederData[];
 
