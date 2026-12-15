@@ -4,7 +4,7 @@ import { AttendanceRoutes } from "@/features/attendance/routes";
 import { AuthService, AuthUser } from "@/shared/auth/auth.service";
 import { PunchType } from "@/features/attendance/attendance.enum";
 import { PunchSequelize } from "@/features/attendance/database/Punch";
-import { buildAttendanceApp, buildPunchRow, USER_ID, userJsonRequest } from "./attendance.helper";
+import { buildAttendanceApp, buildPunchRow, stubUserLock, USER_ID, userJsonRequest } from "./attendance.helper";
 
 // 2026-12-08 18:00 en Lima.
 const NOW = new Date('2026-12-08T23:00:00Z');
@@ -82,6 +82,7 @@ describe('POST /pauses with the user time zone', () => {
     it('reads the times in the time zone of the user', async () => {
         setSystemTime(NOW);
         spyOn(AuthService.prototype, 'authenticate').mockResolvedValue(new AuthUser(USER_ID, 'Europe/Madrid'));
+        stubUserLock();
         spyOn(PunchSequelize, 'findAll').mockResolvedValue([
             buildPunchRow({ id: 1, type: PunchType.IN, punchedAt: new Date('2026-12-08T08:00:00Z') }),
         ]);

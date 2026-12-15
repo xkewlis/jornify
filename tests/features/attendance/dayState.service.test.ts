@@ -59,3 +59,19 @@ describe('DayStateService', () => {
         expect(service.replay([IN, LUNCH_IN]).errorIndex).toBe(1);
     });
 });
+
+describe('DayStateService.removalSet with a duplicated return', () => {
+    const service = new DayStateService();
+    // Dos "Volver del almuerzo" por un doble toque: el segundo no cierra ninguna pausa.
+    const types = [PunchType.IN, PunchType.LUNCH_OUT, PunchType.LUNCH_IN, PunchType.LUNCH_IN];
+
+    it('deletes only the extra return, which repairs the day', () => {
+        expect(service.removalSet(types, 3)).toEqual([3]);
+        expect(service.replay([PunchType.IN, PunchType.LUNCH_OUT, PunchType.LUNCH_IN]).error).toBeNull();
+    });
+
+    it('still pairs the real return with its lunch', () => {
+        expect(service.removalSet(types, 2)).toEqual([1, 2]);
+        expect(service.removalSet(types, 1)).toEqual([1, 2]);
+    });
+});

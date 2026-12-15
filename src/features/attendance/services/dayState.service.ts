@@ -61,15 +61,31 @@ export class DayStateService {
         const pairIn = PAUSE_PAIRS.find(([, back]) => back === type);
 
         if (type === PunchType.IN) return types.map((_, i) => i);
-        if (pairOut) {
-            const back = types.findIndex((other, i) => i > index && other === pairOut[1]);
-            return back === -1 ? [index] : [index, back];
-        }
-        if (pairIn) {
-            const out = types.findLastIndex((other, i) => i < index && other === pairIn[0]);
-            return out === -1 ? [index] : [out, index];
+        if (pairOut || pairIn) {
+            const partner = this.pausePartner(types, index);
+            return partner === null ? [index] : [index, partner].sort((a, b) => a - b);
         }
         return [index];
+    }
+
+    /**
+     * Índice de la otra mitad de una pausa: la salida abierta que cierra un regreso, o el regreso que cierra
+     * una salida. Un regreso sin salida abierta (p. ej. uno duplicado) no tiene pareja.
+     */
+    private pausePartner(types: PunchType[], index: number): number | null {
+        const open = new Map<PunchType, number>();
+        const partners = new Map<number, number>();
+        for (const [i, type] of types.entries()) {
+            const out = PAUSE_PAIRS.find(([pauseOut]) => pauseOut === type);
+            const back = PAUSE_PAIRS.find(([, pauseIn]) => pauseIn === type);
+            if (out) open.set(out[0], i);
+            if (back && open.has(back[0])) {
+                const start = open.get(back[0]) as number;
+                partners.set(start, i).set(i, start);
+                open.delete(back[0]);
+            }
+        }
+        return partners.get(index) ?? null;
     }
 
     /** Botones que la app puede mostrar en un estado. */

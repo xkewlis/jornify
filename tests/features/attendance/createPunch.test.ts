@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, mock, setSystemTime, spyOn } from "bun:test";
 import { PunchType } from "@/features/attendance/attendance.enum";
 import { PunchSequelize } from "@/features/attendance/database/Punch";
+import { UserLockService } from "@/features/attendance/services";
 import { buildAttendanceApp, buildPunchRow, USER_ID, userJsonRequest } from "./attendance.helper";
 
 const NOW = new Date('2026-12-08T17:25:40.123Z');
@@ -93,7 +94,7 @@ describe('POST /punches (createPunch)', () => {
 
         expect(res.status).toBe(201);
         expect(((await res.json()) as any).status).toBe('OUT_OF_OFFICE');
-        expect(create).toHaveBeenCalledWith(expect.objectContaining({ type: 'EXIT_OUT' }));
+        expect(create).toHaveBeenCalledWith(expect.objectContaining({ type: 'EXIT_OUT' }), expect.anything());
     });
 
     it('returns 400 for an unknown type', async () => {
@@ -110,5 +111,22 @@ describe('POST /punches (createPunch)', () => {
 
         expect(res.status).toBe(500);
         expect(await res.json()).toEqual({ error: 'Error creating punch' });
+    });
+});
+
+describe('POST /punches serialized per user', () => {
+    afterEach(() => mock.restore());
+
+    it('reads and writes inside the lock of the user, so a double tap cannot punch twice', async () => {
+        const app = buildAttendanceApp();
+        const lock = spyOn(UserLockService.prototype, 'run');
+        const findAll = spyOn(PunchSequelize, 'findAll').mockResolvedValue([]);
+        spyOn(PunchSequelize, 'create').mockImplementation((async (values: any) => buildPunchRow(values)) as any);
+
+        const res = await app.request('/punches', userJsonRequest('POST', { type: 'IN' }));
+
+        expect(res.status).toBe(201);
+        expect(lock.mock.calls[0]?.[0]).toBe(USER_ID);
+        expect(findAll.mock.calls[0]?.[0]).toHaveProperty('transaction');
     });
 });
