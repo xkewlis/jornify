@@ -3,6 +3,7 @@ import { requireAuth } from "@/shared/auth/auth.middleware";
 import { CreateManualEntryController } from "./createManualEntry/createManualEntry.controller";
 import { CreatePauseController } from "./createPause/createPause.controller";
 import { CreatePunchController } from "./createPunch/createPunch.controller";
+import { DeleteDayPunchesController } from "./deleteDayPunches/deleteDayPunches.controller";
 import { DeleteManualEntryController } from "./deleteManualEntry/deleteManualEntry.controller";
 import { DeletePunchController } from "./deletePunch/deletePunch.controller";
 import { ListPunchesController } from "./listPunches/listPunches.controller";
@@ -17,6 +18,7 @@ export class AttendanceRoutes {
         routes.post('/punches', new CreatePunchController().create);
         routes.patch('/punches/:uuid', new UpdatePunchController().update);
         routes.delete('/punches/:uuid', new DeletePunchController().delete);
+        routes.delete('/days/:date/punches', new DeleteDayPunchesController().delete);
 
         routes.post('/pauses', new CreatePauseController().create);
 
