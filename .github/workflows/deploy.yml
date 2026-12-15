@@ -183,6 +183,7 @@ jobs:
 
           docker compose pull
           docker compose up -d --remove-orphans --wait --wait-timeout 180
+          docker compose up -d --no-deps --force-recreate caddy
           docker image prune -f
           docker compose ps
           EOF
