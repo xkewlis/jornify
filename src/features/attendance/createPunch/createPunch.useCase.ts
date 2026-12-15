@@ -25,8 +25,10 @@ export class CreatePunchUseCase {
                     transaction,
                 });
 
-                const state = this.dayState.replay([...todayPunches.map(punch => punch.type), createPunchDto.type]);
-                if (state.error) throw CustomError.conflict(state.error);
+                const types = todayPunches.map(punch => punch.type);
+                const reason = this.dayState.rejectReason(types, createPunchDto.type);
+                if (reason) throw CustomError.conflict(reason);
+                const state = this.dayState.replay([...types, createPunchDto.type]);
 
                 const row = await PunchSequelize.create({
                     uuid: randomUUID(),

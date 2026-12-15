@@ -39,16 +39,14 @@ describe('PATCH /punches/:uuid (updatePunch)', () => {
         });
     });
 
-    it('returns 409 when the new time breaks the order of the day', async () => {
-        spyOn(console, 'error').mockImplementation(() => {});
+    it('moves a punch anywhere in the day: the day is recalculated from the punches left', async () => {
         const [, , lunchIn] = dayPunches();
         spyOn(PunchSequelize, 'findOne').mockResolvedValue(lunchIn);
-        spyOn(PunchSequelize, 'findAll').mockResolvedValue(dayPunches());
 
         const res = await buildAttendanceApp().request('/punches/lunch-in', userJsonRequest('PATCH', { time: '11:00' }));
 
-        expect(res.status).toBe(409);
-        expect(lunchIn.update).not.toHaveBeenCalled();
+        expect(res.status).toBe(200);
+        expect(lunchIn.update).toHaveBeenCalled();
     });
 
     it('returns 400 when moving a punch to the future', async () => {

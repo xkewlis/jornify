@@ -57,6 +57,18 @@ describe('POST /pauses (createPause)', () => {
         expect(res.status).toBe(409);
     });
 
+    it('rejects a pause that covers an existing punch', async () => {
+        spyOn(console, 'error').mockImplementation(() => {});
+        spyOn(PunchSequelize, 'findAll').mockResolvedValue([
+            ...workingDay(),
+            buildPunchRow({ id: 2, type: PunchType.EXIT_OUT, punchedAt: new Date('2026-12-08T19:10:00Z') }),
+        ]);
+
+        const res = await buildAttendanceApp().request('/pauses', userJsonRequest('POST', { type: 'LUNCH', from: '14:00', to: '14:30' }));
+
+        expect(res.status).toBe(409);
+    });
+
     it('rejects a pause that ends in the future', async () => {
         spyOn(console, 'error').mockImplementation(() => {});
 

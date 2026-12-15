@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { Op } from "sequelize";
 import attendanceConstant from "../attendance.constant";
-import { PunchSource } from "../attendance.enum";
+import { PunchSource, PunchType } from "../attendance.enum";
 import { PunchSequelize } from "../database/Punch";
 import { PunchEntity } from "../entities";
 import { DayStateService, LocalTimeService, UserLockService } from "../services";
@@ -30,18 +30,18 @@ export class CreatePauseUseCase {
                     transaction,
                 });
 
-                const types = [
-                    ...dayPunches.map(punch => ({ type: punch.type, time: punch.punchedAt.getTime() })),
-                    { type: outType, time: outAt.getTime() },
-                    { type: inType, time: inAt.getTime() },
-                ]
-                    // Ante la misma hora, lo existente va primero: la pausa empieza después de lo ya marcado.
-                    .map((punch, order) => ({ ...punch, order }))
-                    .sort((a, b) => a.time - b.time || a.order - b.order)
-                    .map(punch => punch.type);
+                // La pausa tiene que empezar con el día en trabajo y no tapar ninguna marcación existente.
+                // Ante la misma hora, lo existente va primero: la pausa empieza después de lo ya marcado.
+                const before = dayPunches.filter(punch => punch.punchedAt.getTime() <= outAt.getTime()).map(punch => punch.type);
+                const inside = dayPunches.some(punch => punch.punchedAt.getTime() > outAt.getTime() && punch.punchedAt.getTime() <= inAt.getTime());
+                const lunchTaken = outType === PunchType.LUNCH_OUT && dayPunches.some(punch => punch.type === PunchType.LUNCH_OUT);
 
-                const state = this.dayState.replay(types);
-                if (state.error) throw CustomError.conflict(`The pause does not fit in a work period of the day: ${state.error}`);
+                const reason = lunchTaken
+                    ? 'Lunch was already registered today'
+                    : inside
+                        ? 'Another punch falls inside the pause'
+                        : this.dayState.rejectReason(before, outType);
+                if (reason) throw CustomError.conflict(`The pause does not fit in a work period of the day: ${reason}`);
 
                 const rows = await PunchSequelize.bulkCreate([
                     { uuid: randomUUID(), userId, type: outType, punchedAt: outAt, source: PunchSource.APP, originalPunchedAt: null },

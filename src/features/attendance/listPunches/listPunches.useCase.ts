@@ -46,7 +46,7 @@ export class ListPunchesUseCase {
             const days = dates.map(date => {
                 const punches = punchesByDay.get(date) ?? [];
                 const state = this.dayState.replay(punches.map(punch => punch.type));
-                return new PunchesDayEntity(date, state.error ? null : state.status, punches, manualByDay.get(date) ?? []);
+                return new PunchesDayEntity(date, state.status, punches, manualByDay.get(date) ?? []);
             });
 
             return new PunchesRangeEntity(from.date, to.date, timezone, days);

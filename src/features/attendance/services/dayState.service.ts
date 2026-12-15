@@ -1,6 +1,6 @@
 import { DayStatus, PunchType } from "../attendance.enum";
 
-// Qué marcación lleva de un estado al siguiente. LUNCH_OUT solo se permite una vez al día.
+// Qué marcación nueva se puede registrar en cada estado. LUNCH_OUT solo se permite una vez al día.
 const TRANSITIONS: Record<DayStatus, Partial<Record<PunchType, DayStatus>>> = {
     [DayStatus.NOT_STARTED]: { [PunchType.IN]: DayStatus.WORKING },
     [DayStatus.WORKING]: {
@@ -13,79 +13,46 @@ const TRANSITIONS: Record<DayStatus, Partial<Record<PunchType, DayStatus>>> = {
     [DayStatus.FINISHED]: {},
 };
 
-const PAUSE_PAIRS: [PunchType, PunchType][] = [
-    [PunchType.LUNCH_OUT, PunchType.LUNCH_IN],
-    [PunchType.EXIT_OUT, PunchType.EXIT_IN],
-];
+// En qué estado deja cada marcación, sin importar las anteriores.
+const STATUS_AFTER: Record<PunchType, DayStatus> = {
+    [PunchType.IN]: DayStatus.WORKING,
+    [PunchType.LUNCH_OUT]: DayStatus.ON_LUNCH,
+    [PunchType.LUNCH_IN]: DayStatus.WORKING,
+    [PunchType.EXIT_OUT]: DayStatus.OUT_OF_OFFICE,
+    [PunchType.EXIT_IN]: DayStatus.WORKING,
+    [PunchType.OUT]: DayStatus.FINISHED,
+};
 
-/** Resultado de recorrer las marcaciones de un día. */
+/** Estado de un día a partir de sus marcaciones. */
 export class DayState {
     constructor(
         public status: DayStatus,
         public hasLunched: boolean,
         public allowedActions: PunchType[],
-        public error: string | null,
-        public errorIndex: number | null,
     ){}
 }
 
 /**
- * Máquina de estados de las marcaciones de un día.
+ * Estado del día a partir de sus marcaciones.
+ *
+ * Es tolerante: cada marcación vale por sí sola (una entrada abre trabajo, una salida a almorzar abre almuerzo…),
+ * así que borrar o mover una no invalida ni arrastra a las demás. Solo las marcaciones nuevas siguen el orden.
  */
 export class DayStateService {
-    /** Recorre los tipos de marcación en orden cronológico y devuelve el estado final o el error. */
+    /** Estado final de las marcaciones en orden cronológico: lo marca la última. */
     replay(types: PunchType[]): DayState {
-        let status = DayStatus.NOT_STARTED;
-        let hasLunched = false;
-
-        for (const [index, type] of types.entries()) {
-            if (type === PunchType.LUNCH_OUT && hasLunched) {
-                return new DayState(status, hasLunched, [], 'Lunch was already registered today', index);
-            }
-
-            const next: DayStatus | undefined = TRANSITIONS[status][type];
-            if (!next) {
-                return new DayState(status, hasLunched, [], `Cannot register ${type} while status is ${status}`, index);
-            }
-
-            if (type === PunchType.LUNCH_IN) hasLunched = true;
-            status = next;
-        }
-
-        return new DayState(status, hasLunched, this.allowedActions(status, hasLunched), null, null);
+        const last = types.at(-1);
+        const status = last ? STATUS_AFTER[last] : DayStatus.NOT_STARTED;
+        const hasLunched = types.includes(PunchType.LUNCH_OUT);
+        return new DayState(status, hasLunched, this.allowedActions(status, hasLunched));
     }
 
-    removalSet(types: PunchType[], index: number): number[] {
-        const type = types[index];
-        const pairOut = PAUSE_PAIRS.find(([out]) => out === type);
-        const pairIn = PAUSE_PAIRS.find(([, back]) => back === type);
-
-        if (type === PunchType.IN) return types.map((_, i) => i);
-        if (pairOut || pairIn) {
-            const partner = this.pausePartner(types, index);
-            return partner === null ? [index] : [index, partner].sort((a, b) => a - b);
-        }
-        return [index];
-    }
-
-    /**
-     * Índice de la otra mitad de una pausa: la salida abierta que cierra un regreso, o el regreso que cierra
-     * una salida. Un regreso sin salida abierta (p. ej. uno duplicado) no tiene pareja.
-     */
-    private pausePartner(types: PunchType[], index: number): number | null {
-        const open = new Map<PunchType, number>();
-        const partners = new Map<number, number>();
-        for (const [i, type] of types.entries()) {
-            const out = PAUSE_PAIRS.find(([pauseOut]) => pauseOut === type);
-            const back = PAUSE_PAIRS.find(([, pauseIn]) => pauseIn === type);
-            if (out) open.set(out[0], i);
-            if (back && open.has(back[0])) {
-                const start = open.get(back[0]) as number;
-                partners.set(start, i).set(i, start);
-                open.delete(back[0]);
-            }
-        }
-        return partners.get(index) ?? null;
+    /** Por qué no se puede registrar `type` después de `types`, o null si se puede. */
+    rejectReason(types: PunchType[], type: PunchType): string | null {
+        const { status, hasLunched } = this.replay(types);
+        if (type === PunchType.LUNCH_OUT && hasLunched) return 'Lunch was already registered today';
+        if (!TRANSITIONS[status][type]) return `Cannot register ${type} while status is ${status}`;
+        return null;
     }
 
     /** Botones que la app puede mostrar en un estado. */

@@ -4,74 +4,50 @@ import { DayStateService } from "@/features/attendance/services";
 
 const { IN, LUNCH_OUT, LUNCH_IN, EXIT_OUT, EXIT_IN, OUT } = PunchType;
 
-describe('DayStateService', () => {
+describe('DayStateService.replay', () => {
     const service = new DayStateService();
 
     it('starts as NOT_STARTED and only allows IN', () => {
         const state = service.replay([]);
-
-        expect(state.error).toBeNull();
         expect(state.status).toBe(DayStatus.NOT_STARTED);
         expect(state.allowedActions).toEqual([IN]);
     });
 
-    it('accepts a full day with lunch and several exits', () => {
-        const state = service.replay([IN, EXIT_OUT, EXIT_IN, LUNCH_OUT, LUNCH_IN, EXIT_OUT, EXIT_IN, OUT]);
-
-        expect(state.error).toBeNull();
-        expect(state.status).toBe(DayStatus.FINISHED);
-        expect(state.hasLunched).toBe(true);
-        expect(state.allowedActions).toEqual([]);
-    });
-
-    it('reports the status in the middle of the day', () => {
+    it('follows a full day with lunch and exits', () => {
+        expect(service.replay([IN, EXIT_OUT, EXIT_IN, LUNCH_OUT, LUNCH_IN, OUT]).status).toBe(DayStatus.FINISHED);
         expect(service.replay([IN, LUNCH_OUT]).status).toBe(DayStatus.ON_LUNCH);
         expect(service.replay([IN, EXIT_OUT]).status).toBe(DayStatus.OUT_OF_OFFICE);
     });
 
-    it('allows lunch, exits and leaving while working', () => {
+    it('allows lunch, exits and leaving while working, and hides lunch once taken', () => {
         expect(service.replay([IN]).allowedActions).toEqual([LUNCH_OUT, EXIT_OUT, OUT]);
-    });
-
-    it('hides lunch once it was taken', () => {
         expect(service.replay([IN, LUNCH_OUT, LUNCH_IN]).allowedActions).toEqual([EXIT_OUT, OUT]);
     });
 
-    it('rejects a second lunch', () => {
-        const state = service.replay([IN, LUNCH_OUT, LUNCH_IN, LUNCH_OUT]);
-
-        expect(state.errorIndex).toBe(3);
-        expect(state.error).toBe('Lunch was already registered today');
-    });
-
-    it('rejects leaving the day while out of the office', () => {
-        const state = service.replay([IN, EXIT_OUT, OUT]);
-
-        expect(state.errorIndex).toBe(2);
-        expect(state.error).toBe('Cannot register OUT while status is OUT_OF_OFFICE');
-    });
-
-    it('rejects anything after the day is finished', () => {
-        expect(service.replay([IN, OUT, IN]).errorIndex).toBe(2);
-    });
-
-    it('rejects returning from lunch without leaving for lunch', () => {
-        expect(service.replay([IN, LUNCH_IN]).errorIndex).toBe(1);
+    // Lo que queda después de borrar una marcación suelta: cada una vale por sí sola.
+    it('stays usable when punches were deleted on their own', () => {
+        expect(service.replay([LUNCH_OUT, LUNCH_IN, OUT]).status).toBe(DayStatus.FINISHED);
+        expect(service.replay([IN, EXIT_IN]).status).toBe(DayStatus.WORKING);
+        expect(service.replay([IN, EXIT_OUT, OUT]).status).toBe(DayStatus.FINISHED);
+        expect(service.replay([IN, LUNCH_IN, LUNCH_IN]).status).toBe(DayStatus.WORKING);
     });
 });
 
-describe('DayStateService.removalSet with a duplicated return', () => {
+describe('DayStateService.rejectReason', () => {
     const service = new DayStateService();
-    // Dos "Volver del almuerzo" por un doble toque: el segundo no cierra ninguna pausa.
-    const types = [PunchType.IN, PunchType.LUNCH_OUT, PunchType.LUNCH_IN, PunchType.LUNCH_IN];
 
-    it('deletes only the extra return, which repairs the day', () => {
-        expect(service.removalSet(types, 3)).toEqual([3]);
-        expect(service.replay([PunchType.IN, PunchType.LUNCH_OUT, PunchType.LUNCH_IN]).error).toBeNull();
+    it('accepts the next punch of the sequence', () => {
+        expect(service.rejectReason([], IN)).toBeNull();
+        expect(service.rejectReason([IN, LUNCH_OUT], LUNCH_IN)).toBeNull();
     });
 
-    it('still pairs the real return with its lunch', () => {
-        expect(service.removalSet(types, 2)).toEqual([1, 2]);
-        expect(service.removalSet(types, 1)).toEqual([1, 2]);
+    it('rejects a punch that does not follow the current status', () => {
+        expect(service.rejectReason([IN, EXIT_OUT], OUT)).toBe('Cannot register OUT while status is OUT_OF_OFFICE');
+        expect(service.rejectReason([IN, OUT], IN)).toBe('Cannot register IN while status is FINISHED');
+        expect(service.rejectReason([IN], LUNCH_IN)).toBe('Cannot register LUNCH_IN while status is WORKING');
+    });
+
+    it('rejects a second lunch', () => {
+        expect(service.rejectReason([IN, LUNCH_OUT, LUNCH_IN], LUNCH_OUT)).toBe('Lunch was already registered today');
     });
 });
